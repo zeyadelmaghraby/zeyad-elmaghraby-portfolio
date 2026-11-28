@@ -26,19 +26,29 @@ export const PhoneFrame = ({ children, className }: FrameProps) => (
 
 interface DeviceComboProps {
   desktop: string;
-  phone: string;
+  /** Shown as a phone over the bottom-right corner */
+  phone?: string;
+  /** Shown as a smaller browser window over the bottom-right corner */
+  secondary?: string;
   alt: string;
   className?: string;
 }
 
-/** Desktop screenshot with a phone screenshot overlapping its corner. */
-export const DeviceCombo = ({ desktop, phone, alt, className }: DeviceComboProps) => (
-  <div className={cn("relative pb-8 pr-4 sm:pr-6", className)}>
+/** Desktop screenshot with a phone or a second window overlapping its corner. */
+export const DeviceCombo = ({ desktop, phone, secondary, alt, className }: DeviceComboProps) => (
+  <div className={cn("relative", (phone || secondary) && "pb-8 pr-4 sm:pr-6", secondary && "pb-[12%]", className)}>
     <BrowserFrame>
       <img src={desktop} alt={`${alt} on desktop`} className="w-full h-auto block" />
     </BrowserFrame>
-    <PhoneFrame className="absolute bottom-0 right-0 w-[24%] rounded-[1rem] sm:rounded-[1.25rem] border-[3px] sm:border-4">
-      <img src={phone} alt={`${alt} on phone`} className="w-full h-auto block" />
-    </PhoneFrame>
+    {phone && (
+      <PhoneFrame className="absolute bottom-0 right-0 w-[24%] rounded-[1rem] sm:rounded-[1.25rem] border-[3px] sm:border-4">
+        <img src={phone} alt={`${alt} on phone`} className="w-full h-auto block" />
+      </PhoneFrame>
+    )}
+    {!phone && secondary && (
+      <BrowserFrame className="absolute bottom-0 right-0 w-[52%] [&>div:first-child]:h-5 [&>div:first-child]:px-2.5">
+        <img src={secondary} alt={`${alt}, second view`} className="w-full h-auto block" />
+      </BrowserFrame>
+    )}
   </div>
 );

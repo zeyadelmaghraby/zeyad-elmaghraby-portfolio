@@ -63,8 +63,8 @@ export const DesktopGallery = ({ appName, desktop }: DesktopGalleryProps) => {
             <img
               src={screen.src}
               alt={`${appName} ${screen.title} screen on desktop`}
-              width={width}
-              height={height}
+              width={screen.width ?? width}
+              height={screen.height ?? height}
               className="w-full h-auto block"
             />
             <span className="absolute top-3 right-3 w-9 h-9 rounded-lg bg-slate-900/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">

@@ -1,10 +1,11 @@
-import { Fragment, useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowDown, ArrowLeft, ArrowRight, CheckCircle2, Mail, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DesktopGallery } from "@/components/case-study/DesktopGallery";
-import { DeviceCombo } from "@/components/case-study/DeviceFrames";
+import { BrowserFrame, DeviceCombo } from "@/components/case-study/DeviceFrames";
+import { Lightbox } from "@/components/case-study/Lightbox";
 import { PhoneGallery } from "@/components/case-study/PhoneGallery";
 import { getCaseStudy } from "@/data/caseStudies";
 import NotFound from "./NotFound";
@@ -37,6 +38,7 @@ const Section = ({ eyebrow, title, intro, alt, children }: SectionProps) => (
 const ProjectDetail = () => {
   const { slug } = useParams();
   const study = getCaseStudy(slug);
+  const [languageIndex, setLanguageIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (!study) return;
@@ -49,7 +51,8 @@ const ProjectDetail = () => {
 
   if (!study) return <NotFound />;
 
-  const { architecture, lifecycle } = study;
+  const { architecture, lifecycle, languages } = study;
+  const languageShots = languages ? [languages.english, languages.arabic] : [];
 
   return (
     <div className="min-h-screen">
@@ -86,7 +89,12 @@ const ProjectDetail = () => {
                 </div>
               </div>
 
-              <DeviceCombo desktop={study.cover.desktop} phone={study.cover.phone} alt={study.shortTitle} />
+              <DeviceCombo
+                desktop={study.cover.desktop}
+                phone={study.cover.phone}
+                secondary={study.cover.secondary}
+                alt={study.shortTitle}
+              />
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12 md:mt-16">
@@ -102,8 +110,8 @@ const ProjectDetail = () => {
       </section>
 
       {/* Overview */}
-      <Section alt eyebrow="Overview" title="One app for the whole visitor journey">
-        <div className="grid lg:grid-cols-3 gap-8 lg:gap-10 mb-12">
+      <Section alt eyebrow="Overview" title={study.overviewTitle}>
+        <div className={`grid lg:grid-cols-3 gap-8 lg:gap-10 ${study.journey ? "mb-12" : ""}`}>
           <div className="lg:col-span-2 space-y-4">
             {study.overview.map((paragraph) => (
               <p key={paragraph} className="text-slate-300 text-lg leading-relaxed">
@@ -121,21 +129,23 @@ const ProjectDetail = () => {
           </dl>
         </div>
 
-        <ol className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {study.journey.map((step, index) => (
-            <li key={step.title} className="relative bg-slate-700 border border-slate-600 rounded-lg p-5">
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <step.icon className="w-5 h-5 text-white" />
+        {study.journey && (
+          <ol className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {study.journey.map((step, index) => (
+              <li key={step.title} className="relative bg-slate-700 border border-slate-600 rounded-lg p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                    <step.icon className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-2xl font-bold text-slate-500 tabular-nums">{String(index + 1).padStart(2, "0")}</span>
                 </div>
-                <span className="text-2xl font-bold text-slate-500 tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-              </div>
-              <p className="text-xs uppercase tracking-wider text-blue-300 mb-1">{step.actor}</p>
-              <h3 className="text-base font-bold text-white mb-2">{step.title}</h3>
-              <p className="text-sm text-slate-300 leading-relaxed">{step.description}</p>
-            </li>
-          ))}
-        </ol>
+                {step.actor && <p className="text-xs uppercase tracking-wider text-blue-300 mb-1">{step.actor}</p>}
+                <h3 className="text-base font-bold text-white mb-2">{step.title}</h3>
+                <p className="text-sm text-slate-300 leading-relaxed">{step.description}</p>
+              </li>
+            ))}
+          </ol>
+        )}
       </Section>
 
       {/* Features */}
@@ -166,112 +176,153 @@ const ProjectDetail = () => {
       </Section>
 
       {/* Phone screens */}
-      <Section
-        eyebrow="Phone"
-        title={study.phone.locales.length > 1 ? "The same screens, mirrored" : "On the phone"}
-        intro={
-          study.phone.locales.length > 1
-            ? "Every screen in both languages. In Arabic the navigation, alignment, icons and dates all flip to right-to-left."
-            : undefined
-        }
-      >
-        <PhoneGallery appName={study.shortTitle} phone={study.phone} />
-      </Section>
+      {study.phone && (
+        <Section
+          eyebrow="Phone"
+          title={study.phone.locales.length > 1 ? "The same screens, mirrored" : "On the phone"}
+          intro={
+            study.phone.locales.length > 1
+              ? "Every screen in both languages. In Arabic the navigation, alignment, icons and dates all flip to right-to-left."
+              : undefined
+          }
+        >
+          <PhoneGallery appName={study.shortTitle} phone={study.phone} />
+        </Section>
+      )}
+
+      {/* English and Arabic side by side */}
+      {languages && (
+        <Section eyebrow="Bilingual" title="English and Arabic, side by side" intro={languages.intro}>
+          <div className="grid md:grid-cols-2 gap-6">
+            {languageShots.map((shot, index) => (
+              <figure key={shot.src + index}>
+                <BrowserFrame title={shot.title}>
+                  <button
+                    type="button"
+                    onClick={() => setLanguageIndex(index)}
+                    className="block w-full cursor-zoom-in"
+                    aria-label={`Enlarge screenshot: ${shot.title}`}
+                  >
+                    <img
+                      src={shot.src}
+                      alt={`${study.shortTitle} ${shot.title}`}
+                      width={shot.width ?? study.desktop.width}
+                      height={shot.height ?? study.desktop.height}
+                      loading="lazy"
+                      className="w-full h-auto block"
+                    />
+                  </button>
+                </BrowserFrame>
+                <figcaption className="mt-3 text-center text-sm text-slate-300">{shot.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <Lightbox images={languageShots} index={languageIndex} onIndexChange={setLanguageIndex} />
+        </Section>
+      )}
 
       {/* Architecture */}
-      <Section alt eyebrow="Architecture" title="How it fits together" intro={architecture.summary}>
-        <div className="flex flex-col lg:flex-row items-stretch gap-3">
-          {architecture.columns.map((column, index) => (
-            <Fragment key={column.title}>
-              {index > 0 && (
-                <div className="flex lg:flex-col items-center justify-center gap-2 text-blue-300 py-1 lg:py-0 lg:w-24 flex-shrink-0">
-                  <span className="text-xs font-medium text-center">{architecture.connectors[index - 1]}</span>
-                  <ArrowRight className="hidden lg:block" size={22} />
-                  <ArrowDown className="lg:hidden" size={20} />
-                </div>
-              )}
-              <div className="flex-1 min-w-0 bg-slate-700 border border-slate-600 rounded-lg p-5 md:p-6">
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <column.icon className="w-5 h-5 text-white" />
+      {architecture && (
+        <Section alt eyebrow="Architecture" title="How it fits together" intro={architecture.summary}>
+          <div className="flex flex-col lg:flex-row items-stretch gap-3">
+            {architecture.columns.map((column, index) => (
+              <Fragment key={column.title}>
+                {index > 0 && (
+                  <div className="flex lg:flex-col items-center justify-center gap-2 text-blue-300 py-1 lg:py-0 lg:w-24 flex-shrink-0">
+                    <span className="text-xs font-medium text-center">{architecture.connectors[index - 1]}</span>
+                    <ArrowRight className="hidden lg:block" size={22} />
+                    <ArrowDown className="lg:hidden" size={20} />
                   </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-white leading-tight">{column.title}</h3>
-                    <p className="text-xs text-slate-400">{column.subtitle}</p>
+                )}
+                <div className="flex-1 min-w-0 bg-slate-700 border border-slate-600 rounded-lg p-5 md:p-6">
+                  <div className="flex items-center gap-3 mb-5">
+                    <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                      <column.icon className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-white leading-tight">{column.title}</h3>
+                      <p className="text-xs text-slate-400">{column.subtitle}</p>
+                    </div>
                   </div>
+                  <ul className="space-y-2">
+                    {column.items.map((item) => (
+                      <li key={item.name} className="bg-slate-800 border border-slate-600/60 rounded-md px-3 py-2">
+                        <div className="text-sm font-semibold text-white break-words">{item.name}</div>
+                        <div className="text-xs text-slate-400">{item.detail}</div>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className="space-y-2">
-                  {column.items.map((item) => (
-                    <li key={item.name} className="bg-slate-800 border border-slate-600/60 rounded-md px-3 py-2">
-                      <div className="text-sm font-semibold text-white break-words">{item.name}</div>
-                      <div className="text-xs text-slate-400">{item.detail}</div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Fragment>
-          ))}
-        </div>
-
-        <div className="mt-3 flex items-center justify-center gap-3 bg-slate-700/50 border border-dashed border-slate-600 rounded-lg px-5 py-4 text-sm text-slate-300">
-          <Mail className="w-5 h-5 text-blue-400 flex-shrink-0" />
-          {architecture.footnote}
-        </div>
-
-        <div className="mt-10 bg-slate-700 border border-slate-600 rounded-lg p-6 md:p-8">
-          <h3 className="text-lg font-bold text-white mb-5">Status lifecycle</h3>
-          <div className="flex flex-wrap items-center gap-2 mb-4">
-            {lifecycle.main.map((status, index) => (
-              <Fragment key={status}>
-                {index > 0 && <ArrowRight className="text-slate-500 flex-shrink-0" size={16} />}
-                <span className="bg-blue-600/20 text-blue-300 border border-blue-500/30 px-3 py-1.5 rounded-full text-sm font-medium">
-                  {status}
-                </span>
               </Fragment>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-slate-400 mr-1">Terminal states:</span>
-            {lifecycle.terminal.map((status) => (
-              <span key={status} className="bg-slate-800 text-slate-300 border border-slate-600 px-3 py-1.5 rounded-full text-sm font-medium">
-                {status}
-              </span>
-            ))}
+
+          <div className="mt-3 flex items-center justify-center gap-3 bg-slate-700/50 border border-dashed border-slate-600 rounded-lg px-5 py-4 text-sm text-slate-300">
+            <Mail className="w-5 h-5 text-blue-400 flex-shrink-0" />
+            {architecture.footnote}
           </div>
-        </div>
-      </Section>
+
+          {lifecycle && (
+            <div className="mt-10 bg-slate-700 border border-slate-600 rounded-lg p-6 md:p-8">
+              <h3 className="text-lg font-bold text-white mb-5">{lifecycle.title}</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                {lifecycle.main.map((status, index) => (
+                  <Fragment key={status}>
+                    {index > 0 && <ArrowRight className="text-slate-500 flex-shrink-0" size={16} />}
+                    <span className="bg-blue-600/20 text-blue-300 border border-blue-500/30 px-3 py-1.5 rounded-full text-sm font-medium">
+                      {status}
+                    </span>
+                  </Fragment>
+                ))}
+              </div>
+              {lifecycle.terminal && (
+                <div className="flex flex-wrap items-center gap-2 mt-4">
+                  {lifecycle.terminalLabel && <span className="text-sm text-slate-400 mr-1">{lifecycle.terminalLabel}</span>}
+                  {lifecycle.terminal.map((status) => (
+                    <span key={status} className="bg-slate-800 text-slate-300 border border-slate-600 px-3 py-1.5 rounded-full text-sm font-medium">
+                      {status}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </Section>
+      )}
 
       {/* Decisions */}
-      <Section
-        eyebrow="Engineering decisions"
-        title="Choices and their trade-offs"
-        intro="Three decisions that shaped the build, and what each one costs."
-      >
-        <div className="grid lg:grid-cols-3 gap-6">
-          {study.decisions.map((item, index) => (
-            <Card key={item.title} className="bg-slate-800 border-slate-700">
-              <CardContent className="p-6 flex flex-col h-full">
-                <span className="text-sm font-bold text-blue-400 mb-2 tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-                <h3 className="text-lg font-bold text-white mb-3 leading-snug">{item.title}</h3>
-                <p className="text-sm text-slate-300 leading-relaxed mb-5">{item.decision}</p>
-                <div className="mt-auto bg-slate-900/60 border border-slate-700 rounded-md p-4">
-                  <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400 mb-1.5">
-                    <Scale size={14} />
-                    Trade-off
+      {study.decisions && (
+        <Section
+          eyebrow="Engineering decisions"
+          title="Choices and their trade-offs"
+          intro="The decisions that shaped the build, and what each one costs."
+        >
+          <div className="grid lg:grid-cols-3 gap-6">
+            {study.decisions.map((item, index) => (
+              <Card key={item.title} className="bg-slate-800 border-slate-700">
+                <CardContent className="p-6 flex flex-col h-full">
+                  <span className="text-sm font-bold text-blue-400 mb-2 tabular-nums">{String(index + 1).padStart(2, "0")}</span>
+                  <h3 className="text-lg font-bold text-white mb-3 leading-snug">{item.title}</h3>
+                  <p className="text-sm text-slate-300 leading-relaxed mb-5">{item.decision}</p>
+                  <div className="mt-auto bg-slate-900/60 border border-slate-700 rounded-md p-4">
+                    <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400 mb-1.5">
+                      <Scale size={14} />
+                      Trade-off
+                    </div>
+                    <p className="text-sm text-slate-300 leading-relaxed">{item.tradeoff}</p>
                   </div>
-                  <p className="text-sm text-slate-300 leading-relaxed">{item.tradeoff}</p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </Section>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {/* Quality and stack */}
-      <Section alt eyebrow="Quality" title="Tested and checked">
+      <Section alt eyebrow="Quality" title={study.quality ? "Tested and checked" : "Built with"}>
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-10">
           <ul className="space-y-4">
-            {study.quality.map((item) => (
+            {study.quality?.map((item) => (
               <li key={item} className="flex items-start gap-3 text-slate-300 leading-relaxed">
                 <CheckCircle2 className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
                 {item}

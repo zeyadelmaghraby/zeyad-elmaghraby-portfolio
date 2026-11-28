@@ -12,6 +12,7 @@ export const CaseStudyCard = ({ study }: { study: CaseStudy }) => (
           <DeviceCombo
             desktop={study.cover.desktop}
             phone={study.cover.phone}
+            secondary={study.cover.secondary}
             alt={study.shortTitle}
             className="w-full transition-transform duration-500 group-hover:scale-[1.02]"
           />
